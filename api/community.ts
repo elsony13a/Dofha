@@ -69,7 +69,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     const { data, error } = await db
       .from("community_posts")
-      .insert({ student_id: String(studentId), name: String(name || "طالب"), group: String(group), room: r, text: String(text).slice(0, 2000) })
+      .insert({ student_id: String(studentId), name: String(name || "طالب"), group_no: String(group), room: r, text: String(text).slice(0, 2000) })
       .select()
       .single();
     if (error) return sendError(res, 500, error.message);
@@ -90,7 +90,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!validGroup(group)) return sendError(res, 400, "Group must be 1-4.");
     const { data, error } = await db
       .from("summaries")
-      .insert({ student_id: String(studentId), name: String(name || "طالب"), group: String(group), lesson_id: String(lessonId), title: String(title).slice(0, 200), text: String(text).slice(0, 10000) })
+      .insert({ student_id: String(studentId), name: String(name || "طالب"), group_no: String(group), lesson_id: String(lessonId), title: String(title).slice(0, 200), text: String(text).slice(0, 10000) })
       .select()
       .single();
     if (error) return sendError(res, 500, error.message);
