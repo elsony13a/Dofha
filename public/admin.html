@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة أدمن — مذاكرة الدفعة</title>
+<style>
+  body{font-family:system-ui,Tahoma,sans-serif;background:#f4f1ea;color:#14532d;max-width:720px;margin:0 auto;padding:16px}
+  h1{font-size:22px} h2{font-size:18px;margin-top:28px}
+  input,select,button{padding:10px;margin:4px 0;border-radius:10px;border:1px solid #c9b458;font-size:15px;width:100%;box-sizing:border-box}
+  button{background:#14532d;color:#fff;border:none;cursor:pointer;font-weight:700}
+  button.danger{background:#8b1a1a}
+  .card{background:#fff;border-radius:14px;padding:14px;margin:10px 0;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+  .muted{color:#666;font-size:13px}
+  code{background:#eee;padding:2px 6px;border-radius:6px;direction:ltr;display:inline-block}
+</style>
+</head>
+<body>
+<h1>🛠 لوحة أدمن — مذاكرة الدفعة</h1>
+<p class="muted">هنا تضيف مفاتيح الـ AI (Gemini / Groq / OpenRouter). الطلبات بتتوزع بالدور على المفاتيح، ولو مفتاح خلّص حصته بيتحوّل تلقائياً للي بعده. المفاتيح بتتخزن في Supabase بس، ومبتظهرش كاملة أبداً.</p>
+
+<div class="card">
+  <h2>1) الدخول</h2>
+  <input id="token" type="password" placeholder="ADMIN_TOKEN (من إعدادات Vercel)">
+  <input id="base" type="text" placeholder="لينك السيرفر (مثال: https://mdhakara-proxy.vercel.app)">
+  <button onclick="loadAll()">عرض المفاتيح والاستخدام</button>
+</div>
+
+<div class="card">
+  <h2>2) إضافة مفتاح جديد</h2>
+  <select id="provider">
+    <option value="groq">Groq</option>
+    <option value="gemini">Gemini</option>
+    <option value="openrouter">OpenRouter</option>
+  </select>
+  <input id="model" type="text" placeholder="الموديل (مثال: llama-3.1-8b-instant)">
+  <input id="key" type="password" placeholder="المفتاح (API key)">
+  <input id="label" type="text" placeholder="اسم للمفتاح (اختياري: Gemini بتاعي)">
+  <input id="dailyLimit" type="number" placeholder="الحد اليومي (اختياري)">
+  <button onclick="addKey()">➕ إضافة المفتاح</button>
+</div>
+
+<div class="card">
+  <h2>3) المفاتيح الحالية</h2>
+  <div id="keys">—</div>
+</div>
+
+<div class="card">
+  <h2>4) الاستخدام</h2>
+  <div id="usage">—</div>
+</div>
+
+<script>
+function headers(){ return { 'Content-Type':'application/json', 'x-admin-token': document.getElementById('token').value }; }
+function base(){ return document.getElementById('base').value.replace(/\/$/,''); }
+async function loadAll(){
+  const k = await fetch(base() + '/api/admin/keys', { headers: headers() }).then(r=>r.json()).catch(e=>({ok:false,error:String(e)}));
+  document.getElementById('keys').innerHTML = !k.ok ? ('❌ ' + (k.error||'error')) :
+    (k.keys.length ? k.keys.map(x=>`<div>🔑 <b>${x.provider} / ${x.model}</b> — <code>${x.key}</code> — ${x.label||''} — استخدام: ${x.usage_count} — ${x.enabled?'✅ شغال':'⛔ موقوف'} <button class="danger" onclick="delKey('${x.id}')">إيقاف</button></div>`).join('') : 'مفيش مفاتيح لسه.');
+  const u = await fetch(base() + '/api/admin/usage', { headers: headers() }).then(r=>r.json()).catch(e=>({ok:false,error:String(e)}));
+  document.getElementById('usage').innerHTML = !u.ok ? ('❌ ' + (u.error||'error')) :
+    `مكالمات النهاردة (${u.day}): <b>${u.callsToday}</b><br>` + (u.byKind||[]).map(x=>`${x.kind}: ${x.used}`).join(' | ');
+}
+async function addKey(){
+  const body = { provider: document.getElementById('provider').value, model: document.getElementById('model').value, key: document.getElementById('key').value, label: document.getElementById('label').value, dailyLimit: document.getElementById('dailyLimit').value ? Number(document.getElementById('dailyLimit').value) : null };
+  const r = await fetch(base() + '/api/admin/keys', { method:'POST', headers: headers(), body: JSON.stringify(body) }).then(r=>r.json());
+  alert(r.ok ? '✅ اتضاف' : ('❌ ' + (r.error||'error')));
+  if (r.ok) { document.getElementById('key').value=''; loadAll(); }
+}
+async function delKey(id){
+  if(!confirm('توقف المفتاح ده؟')) return;
+  const r = await fetch(base() + '/api/admin/keys?id=' + id, { method:'DELETE', headers: headers() }).then(r=>r.json());
+  alert(r.ok ? '✅ اتوقف' : ('❌ ' + (r.error||'error')));
+  if (r.ok) loadAll();
+}
+</script>
+</body>
+</html>
