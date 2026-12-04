@@ -5,7 +5,7 @@ export default function handler(_req: VercelRequest, res: VercelResponse) {
   sendJson(res, 200, {
     ok: true,
     service: "mdhakara-proxy",
-    version: "1.0.0",
+    version: "1.2.0",
     note: "AI here is Groq/Gemini/OpenRouter with the Hamadeh persona — NOT Muse (Muse has no public API).",
     endpoints: [
       "POST /api/chat",
@@ -13,6 +13,9 @@ export default function handler(_req: VercelRequest, res: VercelResponse) {
       "POST /api/summarize",
       "POST /api/generate",
       "GET/POST /api/community",
+      "GET /api/notifications?studentId=..&group=..",
+      "POST /api/devices/register",
+      "POST /api/admin/notify (x-admin-token)",
       "GET/POST/DELETE /api/admin/keys (x-admin-token)",
       "GET /api/admin/usage (x-admin-token)",
     ],

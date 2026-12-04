@@ -93,3 +93,30 @@ create or replace function like_post(p_post_id uuid)
 returns void language sql as $$
   update community_posts set likes = likes + 1 where id = p_post_id;
 $$;
+
+-- 8) Admin notifications (server-backed; APK polls GET /api/notifications)
+-- target_type: 'all' = whole batch, 'group' = one group (1-4), 'student' = one student ID.
+create table if not exists app_notifications (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  body text not null,
+  target_type text not null check (target_type in ('all','group','student')),
+  target_group text check (target_group is null or target_group in ('1','2','3','4')),
+  target_student_id text,
+  created_by text not null default 'admin',
+  created_at timestamptz not null default now()
+);
+create index if not exists app_notifications_created_idx on app_notifications (created_at desc);
+
+-- 9) FCM device tokens (real push outside the app)
+-- One row per device. The APK registers its token on login and refreshes
+-- it when Firebase rotates it. Invalid/expired tokens are deleted by
+-- POST /api/admin/notify when FCM reports them as not registered.
+create table if not exists devices (
+  student_id text not null,
+  group_no text not null check (group_no in ('1','2','3','4')),
+  fcm_token text not null,
+  updated_at timestamptz not null default now(),
+  primary key (student_id, fcm_token)
+);
+create index if not exists devices_group_idx on devices (group_no);

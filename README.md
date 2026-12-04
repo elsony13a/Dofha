@@ -103,3 +103,27 @@ hamadeh-persona.md  the persona every model must follow
 - Student requests require `studentId`; group must be 1–4.
 - Keys are stored in Supabase, shown masked, never logged, never in git.
 - `.env` is git-ignored; only `.env.example` is committed.
+
+## Real push notifications (FCM) — setup by Ibrahim
+
+Admin notifications are saved in `app_notifications` AND pushed via Firebase
+Cloud Messaging, so they arrive even when the app is closed. Until the steps
+below are done, only the in-app copy works (the APK polls
+`GET /api/notifications` every 20s while open).
+
+1. **Supabase SQL Editor** — run sections 8 + 9 of `supabase/schema.sql`
+   (tables `app_notifications` and `devices`). Without them, `/api/notify`
+   and `/api/devices/register` return 500.
+2. **Firebase Console** (https://console.firebase.google.com) — create a
+   project (free Spark plan is enough), add an Android app with package
+   `com.ibrahim.mdhakara`, download `google-services.json` (the APK builder
+   needs it to enable real FCM in the app).
+3. **Service account** — Firebase Console → Project settings → Service
+   accounts → Generate new private key (JSON).
+4. **Vercel** — Dashboard → mozakar → Settings → Environment Variables:
+   add `FIREBASE_SERVICE_ACCOUNT_JSON` = the whole JSON file content on one
+   line. Then Deployments → Redeploy.
+5. Check `GET https://mozakar.vercel.app/api/` lists the notify endpoint,
+   and send a test notification from the APK admin panel: the response
+   contains `fcm: { configured: true, sent: N, ... }`. If
+   `configured: false`, the env var is missing or the redeploy didn't happen.
