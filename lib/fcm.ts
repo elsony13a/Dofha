@@ -76,7 +76,11 @@ export async function sendPush(
   db: SupabaseClient,
   tokens: string[],
   title: string,
-  body: string
+  body: string,
+  // V12: the app's custom chime (android/app/src/main/res/raw/chime.wav).
+  // FCM looks the sound up by name on the device; if an older app build
+  // does not have it yet, Android falls back to the default sound.
+  sound: string = "chime"
 ): Promise<PushResult> {
   const app = getAdmin();
   if (!app) {
@@ -91,7 +95,7 @@ export async function sendPush(
       tokens,
       notification: { title, body },
       data: { type: "admin_notification" },
-      android: { priority: "high", notification: { sound: "default" } },
+      android: { priority: "high", notification: { sound } },
     });
     const bad: string[] = [];
     (res.responses || []).forEach((r: any, i: number) => {

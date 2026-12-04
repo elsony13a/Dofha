@@ -120,3 +120,20 @@ create table if not exists devices (
   primary key (student_id, fcm_token)
 );
 create index if not exists devices_group_idx on devices (group_no);
+
+-- 10) Admin-assigned tasks (V12): ONLY the admin creates them (POST
+-- /api/admin/tasks). target_type 'all' = whole batch, 'group' = one group
+-- (1-4). Students read their own tasks with GET /api/tasks.
+-- due_at is a timestamptz (date + time); null = no deadline.
+create table if not exists admin_tasks (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  description text not null default '',
+  instructor_name text not null default '',
+  target_type text not null check (target_type in ('all','group')),
+  target_group text check (target_group is null or target_group in ('1','2','3','4')),
+  due_at timestamptz,
+  created_by text not null default 'admin',
+  created_at timestamptz not null default now()
+);
+create index if not exists admin_tasks_created_idx on admin_tasks (created_at desc);
