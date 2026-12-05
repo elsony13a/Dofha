@@ -137,3 +137,104 @@ create table if not exists admin_tasks (
   created_at timestamptz not null default now()
 );
 create index if not exists admin_tasks_created_idx on admin_tasks (created_at desc);
+
+-- 11) Shared Study Rooms (V20): max 6 students per room. Rooms with no
+-- activity for 2 hours are auto-closed (lazy check in the proxy on access).
+-- Run this whole §11 block in the Supabase SQL Editor (project Mozakra)
+-- before using rooms in the APK, or the /api/rooms endpoints return 500.
+create table if not exists study_rooms (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  subject text not null,
+  lesson_id text not null,
+  lesson_title text not null default '',
+  host_id text not null,
+  host_name text not null default 'طالب',
+  status text not null default 'open' check (status in ('open','closed')),
+  last_activity_at timestamptz not null default now(),
+  created_at timestamptz not null default now()
+);
+create index if not exists study_rooms_code_idx on study_rooms (code);
+create index if not exists study_rooms_activity_idx on study_rooms (last_activity_at desc);
+
+create table if not exists room_members (
+  id uuid primary key default gen_random_uuid(),
+  room_id uuid not null references study_rooms(id) on delete cascade,
+  student_id text not null,
+  name text not null default 'طالب',
+  group_no text not null check (group_no in ('1','2','3','4')),
+  role text not null default 'member' check (role in ('host','member')),
+  muted boolean not null default false,
+  hand_raised boolean not null default false,
+  last_seen_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  unique (room_id, student_id)
+);
+create index if not exists room_members_room_idx on room_members (room_id);
+
+create table if not exists room_notes (
+  id uuid primary key default gen_random_uuid(),
+  room_id uuid not null references study_rooms(id) on delete cascade,
+  student_id text not null,
+  name text not null default 'طالب',
+  text text not null,
+  pinned boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists room_notes_room_idx on room_notes (room_id, created_at desc);
+
+create table if not exists room_messages (
+  id uuid primary key default gen_random_uuid(),
+  room_id uuid not null references study_rooms(id) on delete cascade,
+  student_id text not null,
+  name text not null default 'طالب',
+  text text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists room_messages_room_idx on room_messages (room_id, created_at desc);
+
+create table if not exists room_quiz_sessions (
+  id uuid primary key default gen_random_uuid(),
+  room_id uuid not null references study_rooms(id) on delete cascade,
+  lesson_id text not null,
+  status text not null default 'active' check (status in ('active','finished')),
+  started_at timestamptz not null default now(),
+  ended_at timestamptz
+);
+create index if not exists room_quiz_sessions_room_idx on room_quiz_sessions (room_id, started_at desc);
+
+create table if not exists room_quiz_answers (
+  id uuid primary key default gen_random_uuid(),
+  session_id uuid not null references room_quiz_sessions(id) on delete cascade,
+  student_id text not null,
+  name text not null default 'طالب',
+  question_idx int not null,
+  question_text text not null default '',
+  answer int not null,
+  correct_answer int not null,
+  correct boolean not null,
+  why text not null default '',
+  created_at timestamptz not null default now(),
+  unique (session_id, student_id, question_idx)
+);
+create index if not exists room_quiz_answers_session_idx on room_quiz_answers (session_id);
+
+create table if not exists room_ai_questions (
+  id uuid primary key default gen_random_uuid(),
+  room_id uuid not null references study_rooms(id) on delete cascade,
+  student_id text not null,
+  name text not null default 'طالب',
+  question text not null,
+  answer text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists room_ai_questions_room_idx on room_ai_questions (room_id, created_at desc);
+
+-- One Pomodoro state row per room (study 25 / break 5 / idle).
+create table if not exists room_pomodoro (
+  room_id uuid primary key references study_rooms(id) on delete cascade,
+  mode text not null default 'idle' check (mode in ('idle','study','break')),
+  ends_at timestamptz,
+  started_by text not null default '',
+  updated_at timestamptz not null default now()
+);

@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { supabase, supabaseConfigured } from "../lib/supabase";
+import { roomsHandler } from "../lib/rooms";
 import { readJson, sendJson, sendError, validGroup } from "../lib/http";
 
 /**
@@ -11,6 +12,8 @@ import { readJson, sendJson, sendError, validGroup } from "../lib/http";
  *   GET/POST /api/community              -> /api/community?route=community
  *   GET      /api/notifications          -> /api/community?route=notifications
  *   POST     /api/devices/register       -> /api/community?route=devices
+ *   GET/POST /api/rooms                  -> /api/community?route=rooms
+ *     (Shared Study Rooms — logic in lib/rooms.ts)
  *
  * Each handler below is the logic of the old api/community.ts,
  * api/notifications.ts and api/devices/register.ts — same request and
@@ -21,6 +24,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (route === "community") return communityHandler(req, res);
   if (route === "notifications") return notificationsHandler(req, res);
   if (route === "devices") return devicesHandler(req, res);
+  if (route === "rooms") return roomsHandler(req, res);
   return sendError(res, 404, "Unknown route.");
 }
 
