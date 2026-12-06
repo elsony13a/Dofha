@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { supabase, supabaseConfigured } from "../lib/supabase";
-import { roomsHandler } from "../lib/rooms";
+import { roomsHandler, voiceTokenHandler } from "../lib/rooms";
 import { readJson, sendJson, sendError, validGroup } from "../lib/http";
 
 /**
@@ -14,6 +14,8 @@ import { readJson, sendJson, sendError, validGroup } from "../lib/http";
  *   POST     /api/devices/register       -> /api/community?route=devices
  *   GET/POST /api/rooms                  -> /api/community?route=rooms
  *     (Shared Study Rooms — logic in lib/rooms.ts)
+ *   POST     /api/rooms/voice-token       -> /api/community?route=voice-token
+ *     (LiveKit voice token — logic in lib/rooms.ts, voiceTokenHandler)
  *
  * Each handler below is the logic of the old api/community.ts,
  * api/notifications.ts and api/devices/register.ts — same request and
@@ -25,6 +27,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (route === "notifications") return notificationsHandler(req, res);
   if (route === "devices") return devicesHandler(req, res);
   if (route === "rooms") return roomsHandler(req, res);
+  if (route === "voice-token") return voiceTokenHandler(req, res);
   return sendError(res, 404, "Unknown route.");
 }
 

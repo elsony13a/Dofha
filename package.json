@@ -1,13 +1,14 @@
 {
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",
-    "firebase-admin": "^12.7.0"
+    "firebase-admin": "^12.7.0",
+    "livekit-server-sdk": "^2.20.1"
   },
   "description": "Vercel intermediary proxy for مذاكرة الدفعة — AI key pool rotation + Hamadeh persona + shared community, backed by Supabase (free tier).",
   "devDependencies": {
     "@types/node": "^22.0.0",
-    "typescript": "^5.6.0",
-    "@vercel/node": "^3.0.0"
+    "@vercel/node": "^3.0.0",
+    "typescript": "^5.6.0"
   },
   "engines": {
     "node": ">=18"

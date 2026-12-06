@@ -53,6 +53,10 @@
     {
       "destination": "/api/community?route=rooms",
       "source": "/api/rooms"
+    },
+    {
+      "destination": "/api/community?route=voice-token",
+      "source": "/api/rooms/voice-token"
     }
   ]
 }

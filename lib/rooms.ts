@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
+import { AccessToken } from "livekit-server-sdk";
 import { askPool } from "./ai";
 import { readJson, sendJson, sendError, validGroup } from "./http";
 import { supabase, supabaseConfigured } from "./supabase";
@@ -520,4 +521,61 @@ export async function roomsHandler(req: VercelRequest, res: VercelResponse) {
   }
 
   return sendError(res, 400, "Unknown action.");
+}
+
+/**
+ * LiveKit voice token (V21) — audio-only voice chat inside a study room.
+ * No camera: the app publishes microphone only, the token itself does not
+ * restrict track sources.
+ *
+ * POST /api/rooms/voice-token  { roomCode, studentId, studentName }
+ *   -> { ok: true, token, url, roomName }
+ *
+ * Stateless: mints a LiveKit AccessToken (identity = studentId,
+ * room = "study-" + roomCode, join + publish + subscribe + publish-data).
+ * Env needed on the server: LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET.
+ * No new DB tables — membership is checked against study_rooms/room_members,
+ * same query pattern as the other room actions.
+ */
+export async function voiceTokenHandler(req: VercelRequest, res: VercelResponse) {
+  if (req.method === "OPTIONS") return sendJson(res, 200, { ok: true });
+  if (req.method !== "POST") return sendError(res, 405, "POST only.");
+  if (!supabaseConfigured()) {
+    return sendError(res, 503, "Rooms need Supabase: set SUPABASE_URL and SUPABASE_SERVICE_KEY, then run supabase/schema.sql (§11).");
+  }
+  const body = await readJson(req);
+  const roomCode = String(body.roomCode || "").trim();
+  const studentId = String(body.studentId || "").trim();
+  const studentName = String(body.studentName || "طالب").slice(0, 100);
+  if (!roomCode || !studentId) {
+    return sendError(res, 400, "roomCode و studentId مطلوبين.");
+  }
+  const db = supabase();
+  const room = await loadRoom(db, roomCode);
+  if (!room) return sendError(res, 404, "مفيش غرفة بالكود ده — اتأكد من الكود وجرّب تاني.");
+  if (room.status !== "open") return sendError(res, 410, "الغرفة دي اتقفلت (مفيهاش نشاط من ساعتين) — اعمل غرفة جديدة.");
+  const member = await getMember(db, room.id, studentId);
+  if (!member) return sendError(res, 403, "انت مش عضو في الغرفة دي — ادخل بالكود الأول.");
+  const url = process.env.LIVEKIT_URL;
+  const apiKey = process.env.LIVEKIT_API_KEY;
+  const apiSecret = process.env.LIVEKIT_API_SECRET;
+  if (!url || !apiKey || !apiSecret) {
+    // Deliberately vague about which var is missing — setup hint only.
+    return sendError(res, 503, "الصوت لسه متظبطش على السيرفر — LiveKit مش متظبط لسه، اسأل الأدمن يضيف إعدادات LiveKit.");
+  }
+  const roomName = `study-${room.code}`;
+  const token = new AccessToken(apiKey, apiSecret, {
+    identity: studentId,
+    name: studentName,
+    ttl: "2h",
+  });
+  token.addGrant({
+    roomJoin: true,
+    room: roomName,
+    canPublish: true,
+    canSubscribe: true,
+    canPublishData: true,
+  });
+  const jwt = await token.toJwt();
+  return sendJson(res, 200, { ok: true, token: jwt, url, roomName });
 }
